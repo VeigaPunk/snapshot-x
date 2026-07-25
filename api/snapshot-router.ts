@@ -1,0 +1,64 @@
+import { z } from "zod";
+import { createRouter, publicQuery, authedQuery } from "./middleware";
+import {
+  findProfileByHandle,
+  listPublicProfiles,
+  listSnapshotsForProfile,
+  latestSnapshot,
+  tweetsForSnapshot,
+  mintSnapshot,
+  stats,
+} from "./queries/snapshots";
+
+const tweetInput = z.object({
+  tweetId: z.string().max(40).optional(),
+  text: z.string().min(1).max(10000),
+  tweetedAt: z.coerce.date().optional(),
+  likeCount: z.number().int().min(0).optional(),
+  retweetCount: z.number().int().min(0).optional(),
+  replyCount: z.number().int().min(0).optional(),
+});
+
+export const snapshotRouter = createRouter({
+  stats: publicQuery.query(() => stats()),
+
+  explore: publicQuery
+    .input(
+      z.object({
+        search: z.string().max(60).optional(),
+        sort: z.enum(["recent", "tweets", "handle"]).optional(),
+        limit: z.number().int().min(1).max(200).optional(),
+      }),
+    )
+    .query(({ input }) => listPublicProfiles(input)),
+
+  profileByHandle: publicQuery
+    .input(z.object({ handle: z.string().min(1).max(50) }))
+    .query(async ({ input }) => {
+      const profile = await findProfileByHandle(input.handle);
+      if (!profile) return null;
+      const snapshot = await latestSnapshot(profile.id);
+      const tweets = snapshot ? await tweetsForSnapshot(snapshot.id) : [];
+      const snapshots = await listSnapshotsForProfile(profile.id);
+      return { profile, snapshot, tweets, snapshots };
+    }),
+
+  mint: authedQuery
+    .input(
+      z.object({
+        handle: z
+          .string()
+          .min(1)
+          .max(50)
+          .regex(/^@?[A-Za-z0-9_]+$/),
+        displayName: z.string().max(100).optional(),
+        bio: z.string().max(2000).optional(),
+        source: z.enum(["export", "manual"]),
+        note: z.string().max(255).optional(),
+        tweets: z.array(tweetInput).max(50000),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      return mintSnapshot({ ...input, ownerId: ctx.user?.id });
+    }),
+});

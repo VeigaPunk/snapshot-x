@@ -3,6 +3,8 @@ import { Link, NavLink } from 'react-router';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import UtcClock from './UtcClock';
+import { useAuth } from '@/hooks/useAuth';
+import { LOGIN_PATH } from '@/const';
 
 const LINKS = [
   { to: '/explore', label: 'Explore' },
@@ -14,6 +16,7 @@ const LINKS = [
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const { user, isLoading, logout } = useAuth();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -46,10 +49,20 @@ export default function Navbar() {
         {/* Right */}
         <div className="hidden md:flex items-center gap-5">
           <UtcClock showDot={scrolled} />
-          {/* AUTH-SLOT: rewired to useAuth() in Phase 5 */}
-          <Link to="/login" className="font-mono text-[13px] text-paper-dim hover:text-signal transition-colors">
-            Sign in
-          </Link>
+          {isLoading ? (
+            <span className="font-mono text-[13px] text-paper-dim">…</span>
+          ) : user ? (
+            <span className="flex items-center gap-3">
+              <span className="font-mono text-[13px] text-paper">{user.name ?? 'archivist'}</span>
+              <button onClick={() => logout()} className="font-mono text-[13px] text-paper-dim hover:text-signal transition-colors">
+                Sign out
+              </button>
+            </span>
+          ) : (
+            <Link to={LOGIN_PATH} className="font-mono text-[13px] text-paper-dim hover:text-signal transition-colors">
+              Sign in
+            </Link>
+          )}
           <Link
             to="/import"
             className="rounded-lg bg-signal text-ink font-semibold text-sm px-4 py-2 transition hover:brightness-110 hover:scale-[1.02] active:scale-[0.97]"
@@ -100,10 +113,17 @@ export default function Navbar() {
               transition={{ delay: 0.3, duration: 0.4 }}
               className="flex flex-col gap-4 pt-6 border-t border-ink-line"
             >
-              {/* AUTH-SLOT: rewired to useAuth() in Phase 5 */}
-              <Link to="/login" onClick={() => setOpen(false)} className="font-mono text-sm text-paper-dim">
-                Sign in
-              </Link>
+              {isLoading ? (
+                <span className="font-mono text-sm text-paper-dim">…</span>
+              ) : user ? (
+                <button onClick={() => { logout(); setOpen(false); }} className="font-mono text-sm text-paper text-left">
+                  Sign out ({user.name ?? 'archivist'})
+                </button>
+              ) : (
+                <Link to={LOGIN_PATH} onClick={() => setOpen(false)} className="font-mono text-sm text-paper-dim">
+                  Sign in
+                </Link>
+              )}
               <Link
                 to="/import"
                 onClick={() => setOpen(false)}

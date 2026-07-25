@@ -12,6 +12,10 @@ const app = new Hono<{ Bindings: HttpBindings }>();
 
 app.use(bodyLimit({ maxSize: 50 * 1024 * 1024 }));
 app.get(Paths.oauthCallback, createOAuthCallbackHandler());
+
+// Crawler-first SSR routes (public snapshot HTML, sitemap, robots, llms)
+import { ssrApp } from "./ssr";
+app.route("/", ssrApp);
 app.use("/api/trpc/*", async (c) => {
   return fetchRequestHandler({
     endpoint: "/api/trpc",
