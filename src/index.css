@@ -4,64 +4,26 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
+    --background: 240 6% 4%;
+    --foreground: 45 20% 94%;
+    --card: 240 6% 7%;
+    --card-foreground: 45 20% 94%;
+    --popover: 240 6% 7%;
+    --popover-foreground: 45 20% 94%;
+    --primary: 145 100% 62%;
+    --primary-foreground: 240 6% 4%;
+    --secondary: 240 4% 10%;
+    --secondary-foreground: 45 20% 94%;
+    --muted: 240 4% 10%;
+    --muted-foreground: 240 3% 57%;
+    --accent: 240 4% 10%;
+    --accent-foreground: 145 100% 62%;
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 5.9% 10%;
-    --radius: 0.625rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-  }
-
-  .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --border: 240 5% 16%;
+    --input: 240 5% 16%;
+    --ring: 145 100% 62%;
+    --radius: 0.5rem;
   }
 }
 
@@ -69,7 +31,83 @@
   * {
     @apply border-border;
   }
+  html {
+    @apply scroll-smooth;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-ink text-paper font-sans antialiased;
+    background-image: url('/hero-noise.png');
+    background-repeat: repeat;
+    background-size: 256px 256px;
+  }
+  ::selection {
+    background: #3dFF88;
+    color: #0a0a0b;
+  }
+}
+
+@layer components {
+  /* Ruled ledger caption: — 01 · SECTION NAME */
+  .ledger-caption {
+    @apply flex items-center gap-4 font-mono text-[13px] tracking-[0.2em] text-paper-dim uppercase;
+  }
+  .ledger-caption::before,
+  .ledger-caption::after {
+    content: "";
+    @apply h-px flex-1 bg-ink-line;
+  }
+  /* Viewfinder corner ticks drawn on hover */
+  .viewfinder {
+    @apply relative;
+  }
+  .viewfinder::before,
+  .viewfinder::after {
+    content: "";
+    @apply absolute w-2 h-2 border-signal opacity-0 transition-opacity duration-200 pointer-events-none;
+  }
+  .viewfinder::before {
+    @apply top-0 left-0 border-t-[1.5px] border-l-[1.5px];
+  }
+  .viewfinder::after {
+    @apply bottom-0 right-0 border-b-[1.5px] border-r-[1.5px];
+  }
+  .viewfinder-inner::before,
+  .viewfinder-inner::after {
+    content: "";
+    @apply absolute w-2 h-2 border-signal opacity-0 transition-opacity duration-200 pointer-events-none;
+  }
+  .viewfinder-inner::before {
+    @apply top-0 right-0 border-t-[1.5px] border-r-[1.5px];
+  }
+  .viewfinder-inner::after {
+    @apply bottom-0 left-0 border-b-[1.5px] border-l-[1.5px];
+  }
+  .viewfinder:hover::before,
+  .viewfinder:hover::after,
+  .viewfinder:hover .viewfinder-inner::before,
+  .viewfinder:hover .viewfinder-inner::after {
+    @apply opacity-100;
+  }
+  /* Nav link underline draw */
+  .nav-link {
+    @apply relative font-mono text-[13px] tracking-[0.08em] text-paper-dim transition-colors duration-200 hover:text-paper;
+  }
+  .nav-link::after {
+    content: "";
+    @apply absolute left-0 -bottom-1 h-px w-0 bg-signal transition-[width];
+    transition-duration: 250ms;
+  }
+  .nav-link:hover::after {
+    @apply w-full;
+  }
+  /* Mono arrow link-button */
+  .mono-arrow {
+    @apply inline-flex items-center gap-2 font-mono text-sm text-paper transition-colors hover:text-signal;
+  }
+  .mono-arrow .arrow {
+    @apply inline-block transition-transform duration-200;
+  }
+  .mono-arrow:hover .arrow {
+    @apply translate-x-1;
   }
 }

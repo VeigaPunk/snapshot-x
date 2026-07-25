@@ -1,13 +1,15 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router'
-import './index.css'
-import App from './App.tsx'
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router';
+import Lenis from 'lenis';
+import './index.css';
+import App from './App.tsx';
+
+// Site-wide smooth scrolling
+const lenis = new Lenis({ autoRaf: true });
+void lenis;
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </StrictMode>,
-)
+  <BrowserRouter>
+    <App />
+  </BrowserRouter>,
+);
