@@ -82,7 +82,7 @@ ssrApp.get("/llms.txt", async (c) => {
 
 ssrApp.get("/sitemap.xml", async (c) => {
   const profiles = await listPublicProfiles({ sort: "recent", limit: 5000 });
-  const urls = [
+  const urls: Array<{ loc: string; lastmod?: string; priority: string }> = [
     { loc: `${baseUrl(c)}/`, priority: "1.0" },
     { loc: `${baseUrl(c)}/explore`, priority: "0.8" },
     { loc: `${baseUrl(c)}/about`, priority: "0.6" },
