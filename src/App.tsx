@@ -15,6 +15,7 @@ export default function App() {
         <Route path="explore" element={<Explore />} />
         <Route path="import" element={<Import />} />
         <Route path="u/:handle" element={<Profile />} />
+        <Route path="u/:handle/:n" element={<Profile />} />
         <Route path="about" element={<About />} />
         <Route path="faq" element={<About />} />
         <Route path="login" element={<Login />} />
