@@ -1,9 +1,9 @@
 import { and, desc, eq, like, sql } from "drizzle-orm";
 import * as schema from "@db/schema";
-import { getDb } from "./connection";
+import { getDb, type Db } from "./connection";
 
-export async function findProfileByHandle(handle: string) {
-  const rows = await getDb()
+export async function findProfileByHandle(db: Db, handle: string) {
+  const rows = await db
     .select()
     .from(schema.profiles)
     .where(eq(schema.profiles.handle, handle.toLowerCase()))
@@ -11,12 +11,14 @@ export async function findProfileByHandle(handle: string) {
   return rows.at(0);
 }
 
-export async function listPublicProfiles(opts: {
-  search?: string;
-  sort?: "recent" | "tweets" | "handle";
-  limit?: number;
-}) {
-  const db = getDb();
+export async function listPublicProfiles(
+  db: Db,
+  opts: {
+    search?: string;
+    sort?: "recent" | "tweets" | "handle";
+    limit?: number;
+  },
+) {
   const latestCounts = db
     .select({
       profileId: schema.tweets.profileId,
@@ -54,16 +56,16 @@ export async function listPublicProfiles(opts: {
     .limit(opts.limit ?? 100);
 }
 
-export async function listSnapshotsForProfile(profileId: number) {
-  return getDb()
+export async function listSnapshotsForProfile(db: Db, profileId: number) {
+  return db
     .select()
     .from(schema.snapshots)
     .where(eq(schema.snapshots.profileId, profileId))
     .orderBy(desc(schema.snapshots.snapshotNumber));
 }
 
-export async function latestSnapshot(profileId: number) {
-  const rows = await getDb()
+export async function latestSnapshot(db: Db, profileId: number) {
+  const rows = await db
     .select()
     .from(schema.snapshots)
     .where(eq(schema.snapshots.profileId, profileId))
@@ -72,44 +74,56 @@ export async function latestSnapshot(profileId: number) {
   return rows.at(0);
 }
 
-export async function tweetsForSnapshot(snapshotId: number) {
-  return getDb()
+export async function tweetsForSnapshot(db: Db, snapshotId: number) {
+  return db
     .select()
     .from(schema.tweets)
     .where(eq(schema.tweets.snapshotId, snapshotId))
     .orderBy(schema.tweets.sortIndex);
 }
 
-export async function mintSnapshot(input: {
-  handle: string;
-  displayName?: string;
-  bio?: string;
-  ownerId?: number;
-  source: "export" | "manual";
-  note?: string;
-  tweets: Array<{
-    tweetId?: string;
-    text: string;
-    tweetedAt?: Date;
-    likeCount?: number;
-    retweetCount?: number;
-    replyCount?: number;
-  }>;
-}) {
-  const db = getDb();
+async function sha256Hex(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(input),
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export async function mintSnapshot(
+  d1: D1Database,
+  input: {
+    handle: string;
+    displayName?: string;
+    bio?: string;
+    ownerId?: number;
+    source: "export" | "manual";
+    note?: string;
+    tweets: Array<{
+      tweetId?: string;
+      text: string;
+      tweetedAt?: Date;
+      likeCount?: number;
+      retweetCount?: number;
+      replyCount?: number;
+    }>;
+  },
+) {
+  const db = getDb(d1);
   const handle = input.handle.toLowerCase().replace(/^@/, "");
 
   // upsert profile
-  let profile = await findProfileByHandle(handle);
+  let profile = await findProfileByHandle(db, handle);
   if (!profile) {
-    const res = await db.insert(schema.profiles).values({
+    await db.insert(schema.profiles).values({
       handle,
       displayName: input.displayName,
       bio: input.bio,
       ownerId: input.ownerId,
     });
-    profile = await findProfileByHandle(handle);
-    void res;
+    profile = await findProfileByHandle(db, handle);
   } else if (input.ownerId && !profile.ownerId) {
     await db
       .update(schema.profiles)
@@ -118,32 +132,31 @@ export async function mintSnapshot(input: {
   }
   if (!profile) throw new Error("profile creation failed");
 
-  const prev = await latestSnapshot(profile.id);
+  const prev = await latestSnapshot(db, profile.id);
   const snapshotNumber = (prev?.snapshotNumber ?? 0) + 1;
 
-  // content hash over tweet texts + timestamps
-  const crypto = await import("node:crypto");
-  const hash = crypto.createHash("sha256");
+  // content hash over tweet texts + timestamps (Web Crypto)
+  let acc = "";
   for (const t of input.tweets) {
-    hash.update(t.text);
-    hash.update("|");
-    hash.update(t.tweetedAt?.toISOString() ?? "");
-    hash.update("\n");
+    acc += `${t.text}|${t.tweetedAt?.toISOString() ?? ""}\n`;
   }
-  const contentHash = hash.digest("hex");
+  const contentHash = await sha256Hex(acc);
 
-  const inserted = await db.insert(schema.snapshots).values({
-    profileId: profile.id,
-    snapshotNumber,
-    contentHash,
-    tweetCount: input.tweets.length,
-    source: input.source,
-    note: input.note,
-  });
-  const snapshotId = Number((inserted as unknown as [{ insertId: number }])[0].insertId);
+  const [inserted] = await db
+    .insert(schema.snapshots)
+    .values({
+      profileId: profile.id,
+      snapshotNumber,
+      contentHash,
+      tweetCount: input.tweets.length,
+      source: input.source,
+      note: input.note,
+    })
+    .returning({ id: schema.snapshots.id });
+  const snapshotId = inserted.id;
 
   if (input.tweets.length > 0) {
-    const CHUNK = 500;
+    const CHUNK = 100;
     for (let i = 0; i < input.tweets.length; i += CHUNK) {
       await db.insert(schema.tweets).values(
         input.tweets.slice(i, i + CHUNK).map((t, j) => ({
@@ -164,8 +177,7 @@ export async function mintSnapshot(input: {
   return { profile, snapshotId, snapshotNumber, contentHash };
 }
 
-export async function stats() {
-  const db = getDb();
+export async function stats(db: Db) {
   const [{ profileCount }] = await db
     .select({ profileCount: sql<number>`count(*)` })
     .from(schema.profiles);

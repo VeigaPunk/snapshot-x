@@ -1,11 +1,10 @@
 import { eq } from "drizzle-orm";
 import * as schema from "@db/schema";
 import type { InsertUser } from "@db/schema";
-import { getDb } from "./connection";
-import { env } from "../lib/env";
+import type { Db } from "./connection";
 
-export async function findUserByUnionId(unionId: string) {
-  const rows = await getDb()
+export async function findUserByUnionId(db: Db, unionId: string) {
+  const rows = await db
     .select()
     .from(schema.users)
     .where(eq(schema.users.unionId, unionId))
@@ -13,7 +12,11 @@ export async function findUserByUnionId(unionId: string) {
   return rows.at(0);
 }
 
-export async function upsertUser(data: InsertUser) {
+export async function upsertUser(
+  db: Db,
+  data: InsertUser,
+  ownerUnionId?: string,
+) {
   const values = { ...data };
   const updateSet: Partial<InsertUser> = {
     lastSignInAt: new Date(),
@@ -23,14 +26,15 @@ export async function upsertUser(data: InsertUser) {
   if (
     values.role === undefined &&
     values.unionId &&
-    values.unionId === env.ownerUnionId
+    ownerUnionId &&
+    values.unionId === ownerUnionId
   ) {
     values.role = "admin";
     updateSet.role = "admin";
   }
 
-  await getDb()
+  await db
     .insert(schema.users)
     .values(values)
-    .onDuplicateKeyUpdate({ set: updateSet });
+    .onConflictDoUpdate({ target: schema.users.unionId, set: updateSet });
 }

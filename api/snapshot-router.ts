@@ -20,7 +20,7 @@ const tweetInput = z.object({
 });
 
 export const snapshotRouter = createRouter({
-  stats: publicQuery.query(() => stats()),
+  stats: publicQuery.query(({ ctx }) => stats(ctx.db)),
 
   explore: publicQuery
     .input(
@@ -30,16 +30,16 @@ export const snapshotRouter = createRouter({
         limit: z.number().int().min(1).max(200).optional(),
       }),
     )
-    .query(({ input }) => listPublicProfiles(input)),
+    .query(({ input, ctx }) => listPublicProfiles(ctx.db, input)),
 
   profileByHandle: publicQuery
     .input(z.object({ handle: z.string().min(1).max(50) }))
-    .query(async ({ input }) => {
-      const profile = await findProfileByHandle(input.handle);
+    .query(async ({ input, ctx }) => {
+      const profile = await findProfileByHandle(ctx.db, input.handle);
       if (!profile) return null;
-      const snapshot = await latestSnapshot(profile.id);
-      const tweets = snapshot ? await tweetsForSnapshot(snapshot.id) : [];
-      const snapshots = await listSnapshotsForProfile(profile.id);
+      const snapshot = await latestSnapshot(ctx.db, profile.id);
+      const tweets = snapshot ? await tweetsForSnapshot(ctx.db, snapshot.id) : [];
+      const snapshots = await listSnapshotsForProfile(ctx.db, profile.id);
       return { profile, snapshot, tweets, snapshots };
     }),
 
@@ -59,6 +59,6 @@ export const snapshotRouter = createRouter({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      return mintSnapshot({ ...input, ownerId: ctx.user?.id });
+      return mintSnapshot(ctx.env.DB, { ...input, ownerId: ctx.user?.id });
     }),
 });

@@ -20,3 +20,5 @@ coverage/
 .nyc_output/
 # Logs
 *.log
+.dev.vars
+.wrangler

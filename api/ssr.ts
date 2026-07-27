@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import type { HttpBindings } from "@hono/node-server";
+import type { Env } from "./types";
+import { getDb } from "./queries/connection";
 import {
   findProfileByHandle,
   latestSnapshot,
@@ -13,7 +14,7 @@ import {
  * These routes are the product's reason to exist: X blocks scraping,
  * so snapshot pages must be readable as plain HTML by Google & AI fetchers.
  */
-export const ssrApp = new Hono<{ Bindings: HttpBindings }>();
+export const ssrApp = new Hono<{ Bindings: Env }>();
 
 const esc = (s: string | null | undefined) =>
   (s ?? "").replace(
@@ -61,7 +62,7 @@ ssrApp.get("/robots.txt", (c) =>
 );
 
 ssrApp.get("/llms.txt", async (c) => {
-  const profiles = await listPublicProfiles({ sort: "recent", limit: 200 });
+  const profiles = await listPublicProfiles(getDb(c.env.DB), { sort: "recent", limit: 200 });
   const lines = [
     `# ${SITE}`,
     "",
@@ -81,7 +82,7 @@ ssrApp.get("/llms.txt", async (c) => {
 });
 
 ssrApp.get("/sitemap.xml", async (c) => {
-  const profiles = await listPublicProfiles({ sort: "recent", limit: 5000 });
+  const profiles = await listPublicProfiles(getDb(c.env.DB), { sort: "recent", limit: 5000 });
   const urls: Array<{ loc: string; lastmod?: string; priority: string }> = [
     { loc: `${baseUrl(c)}/`, priority: "1.0" },
     { loc: `${baseUrl(c)}/explore`, priority: "0.8" },
@@ -105,16 +106,17 @@ ${urls
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function renderProfile(c: any, handle: string) {
-  const profile = await findProfileByHandle(handle);
+  const db = getDb(c.env.DB);
+  const profile = await findProfileByHandle(db, handle);
   if (!profile) {
     return c.html(
       `<!doctype html><html><head><title>Not found — ${SITE}</title></head><body><h1>@${esc(handle)} has no snapshot yet</h1><p><a href="/import">Create the first snapshot</a>.</p></body></html>`,
       404,
     );
   }
-  const snapshot = await latestSnapshot(profile.id);
-  const tweets = snapshot ? await tweetsForSnapshot(snapshot.id) : [];
-  const snapshots = await listSnapshotsForProfile(profile.id);
+  const snapshot = await latestSnapshot(db, profile.id);
+  const tweets = snapshot ? await tweetsForSnapshot(db, snapshot.id) : [];
+  const snapshots = await listSnapshotsForProfile(db, profile.id);
   const canonical = `${baseUrl(c)}/u/${profile.handle}`;
   const title = `@${profile.handle} — archived tweets | ${SITE}`;
   const description = `Public snapshot of @${profile.handle} on X: ${snapshot?.tweetCount ?? 0} tweets archived by their owner. Immutable, timestamped, indexable.`;

@@ -39,7 +39,6 @@ function useProfileData() {
 /* ── Main view ─────────────────────────────────────────────────────── */
 
 function ProfileView({
-  handle,
   data,
   isOwner,
 }: {

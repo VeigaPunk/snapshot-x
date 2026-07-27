@@ -1,0 +1,23 @@
+{
+  "name": "xsnap",
+  "main": "api/worker.ts",
+  "compatibility_date": "2026-07-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "xsnap-db",
+      "database_id": "cbd66a1f-199e-484f-bcc8-2229a8ee8268",
+      "migrations_dir": "db/migrations-d1",
+    },
+  ],
+  "vars": {
+    "GITHUB_CLIENT_ID": "REPLACE_ME",
+    "OAUTH_CALLBACK_PATH": "/api/oauth/callback",
+  },
+}
