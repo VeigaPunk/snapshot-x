@@ -99,7 +99,7 @@ export async function mintSnapshot(
     displayName?: string;
     bio?: string;
     ownerId?: number;
-    source: "export" | "manual";
+    source: "export" | "manual" | "x-api";
     note?: string;
     tweets: Array<{
       tweetId?: string;

@@ -14,8 +14,11 @@ export default function Login() {
             size="lg"
             asChild
           >
-            <a href="/api/auth/github">Sign in with GitHub</a>
+            <a href="/api/auth/x">Sign in with X</a>
           </Button>
+          <p className="mt-4 text-center font-mono text-xs text-[#8a8a92]">
+            we&apos;ll fetch your tweets and mint your first snapshot automatically
+          </p>
         </CardContent>
       </Card>
     </div>

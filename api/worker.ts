@@ -11,7 +11,7 @@ const app = new Hono<{ Bindings: Env }>();
 
 app.use(bodyLimit({ maxSize: 50 * 1024 * 1024 }));
 
-// GitHub OAuth (/api/auth/github, /api/oauth/callback)
+// X OAuth 2.0 PKCE (/api/auth/x, /api/oauth/callback)
 app.route("/", authApp);
 
 // Crawler-first SSR routes (public snapshot HTML, sitemap, robots, llms)

@@ -61,7 +61,7 @@ export const snapshots = sqliteTable(
     snapshotNumber: integer("snapshotNumber").notNull(),
     contentHash: text("contentHash").notNull(),
     tweetCount: integer("tweetCount").notNull(),
-    source: text("source", { enum: ["export", "manual"] }).notNull(),
+    source: text("source", { enum: ["export", "manual", "x-api"] }).notNull(),
     note: text("note"),
     createdAt: integer("createdAt", { mode: "timestamp" })
       .default(sql`(unixepoch())`)
@@ -87,6 +87,29 @@ export const tweets = sqliteTable(
   (t) => [index("snapshot_idx").on(t.snapshotId), index("profile_t_idx").on(t.profileId)],
 );
 
+export const xTokens = sqliteTable(
+  "x_tokens",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("userId")
+      .notNull()
+      .references(() => users.id),
+    accessToken: text("accessToken").notNull(),
+    refreshToken: text("refreshToken"),
+    expiresAt: integer("expiresAt").notNull(), // unix epoch seconds
+    scope: text("scope"),
+    createdAt: integer("createdAt", { mode: "timestamp" })
+      .default(sql`(unixepoch())`)
+      .notNull(),
+    updatedAt: integer("updatedAt", { mode: "timestamp" })
+      .default(sql`(unixepoch())`)
+      .notNull()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [uniqueIndex("x_tokens_user_idx").on(t.userId)],
+);
+
 export type Profile = typeof profiles.$inferSelect;
 export type Snapshot = typeof snapshots.$inferSelect;
 export type Tweet = typeof tweets.$inferSelect;
+export type XToken = typeof xTokens.$inferSelect;

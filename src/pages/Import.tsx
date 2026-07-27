@@ -8,6 +8,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { trpc } from '@/providers/trpc';
+import { useAuth } from '@/hooks/useAuth';
 import StepVerify from '@/components/import/StepVerify';
 import StepImport from '@/components/import/StepImport';
 import StepMint from '@/components/import/StepMint';
@@ -45,6 +46,16 @@ export default function Import() {
   const [note, setNote] = useState('');
 
   const stats = trpc.snapshots.stats.useQuery(undefined, { staleTime: 60_000 });
+  const { user } = useAuth();
+  const xConnection = trpc.auth.hasXConnection.useQuery(undefined, { enabled: !!user });
+  const syncFromX = trpc.snapshots.syncFromX.useMutation();
+  const [syncResult, setSyncResult] = useState<{
+    synced: boolean;
+    tweetCount: number;
+    snapshotNumber?: number;
+    handle?: string;
+    error?: string;
+  } | null>(null);
 
   const handleValid = HANDLE_RE.test(handle.trim()) && handle.replace(/^@/, '').length > 0;
   const canNext = step === 0 ? handleValid : step === 1 ? tweets.length > 0 : false;
@@ -97,6 +108,56 @@ export default function Import() {
           </motion.p>
         )}
       </header>
+
+      {/* ── Section 1b: sync directly from X ──────────── */}
+      {user && xConnection.data?.connected && (
+        <motion.section
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="mb-16 max-w-[760px] rounded-xl border border-ink-line bg-ink-raised p-6 md:p-8"
+        >
+          <p className="ledger-caption mb-3">— Signed in with X</p>
+          <h2 className="font-display font-bold text-[22px] text-paper">
+            Skip the export — sync straight from X.
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-paper-dim">
+            We&apos;ll pull your latest tweets through the X API and mint a fresh snapshot
+            under your handle.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-4">
+            <button
+              onClick={() => {
+                setSyncResult(null);
+                syncFromX.mutate(undefined, { onSuccess: setSyncResult });
+              }}
+              disabled={syncFromX.isPending}
+              className="rounded-lg bg-signal px-6 py-2.5 text-sm font-semibold text-ink transition hover:brightness-110 hover:scale-[1.02] active:scale-[0.97] disabled:opacity-40 disabled:hover:scale-100"
+            >
+              {syncFromX.isPending ? 'Syncing from X…' : 'Sync from X →'}
+            </button>
+            {syncResult?.synced && (
+              <p className="font-mono text-xs text-signal">
+                ✓ snapshot #{syncResult.snapshotNumber} minted —{' '}
+                {syncResult.tweetCount.toLocaleString()} tweets
+                {syncResult.handle && (
+                  <>
+                    {' · '}
+                    <Link to={`/u/${syncResult.handle}`} className="underline hover:text-paper">
+                      view /u/{syncResult.handle}
+                    </Link>
+                  </>
+                )}
+              </p>
+            )}
+            {syncResult && !syncResult.synced && (
+              <p className="font-mono text-xs text-amber">
+                ✗ {syncResult.error ?? 'sync failed'}
+              </p>
+            )}
+          </div>
+        </motion.section>
+      )}
 
       {/* ── Section 2: stepper ────────────────────────── */}
       <section className="grid gap-10 lg:grid-cols-[320px_1fr]">

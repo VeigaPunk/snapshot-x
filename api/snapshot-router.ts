@@ -9,6 +9,7 @@ import {
   mintSnapshot,
   stats,
 } from "./queries/snapshots";
+import { syncSnapshotFromX } from "./lib/xapi";
 
 const tweetInput = z.object({
   tweetId: z.string().max(40).optional(),
@@ -53,7 +54,7 @@ export const snapshotRouter = createRouter({
           .regex(/^@?[A-Za-z0-9_]+$/),
         displayName: z.string().max(100).optional(),
         bio: z.string().max(2000).optional(),
-        source: z.enum(["export", "manual"]),
+        source: z.enum(["export", "manual", "x-api"]),
         note: z.string().max(255).optional(),
         tweets: z.array(tweetInput).max(50000),
       }),
@@ -61,4 +62,16 @@ export const snapshotRouter = createRouter({
     .mutation(async ({ input, ctx }) => {
       return mintSnapshot(ctx.env.DB, { ...input, ownerId: ctx.user?.id });
     }),
+
+  /** Re-sync the signed-in user's timeline from X and mint a new snapshot. */
+  syncFromX: authedQuery.mutation(async ({ ctx }) => {
+    const result = await syncSnapshotFromX(ctx.env.DB, ctx.user.id, ctx.env);
+    return {
+      synced: result.synced,
+      tweetCount: result.tweetCount,
+      snapshotNumber: result.snapshotNumber,
+      handle: result.handle,
+      error: result.error,
+    };
+  }),
 });
